@@ -96,7 +96,7 @@ func (c *Client) SendStatus(ctx context.Context, baseURL, serviceID string, payl
 	if serviceID == "" {
 		return Response{}, fmt.Errorf("ServiceId is empty")
 	}
-	url, err := endpoint(baseURL, "/api/iiko/agent-status/"+serviceID)
+	url, err := endpoint(baseURL, "/api/iiko-agent/agent-status/"+serviceID)
 	if err != nil {
 		return Response{}, err
 	}

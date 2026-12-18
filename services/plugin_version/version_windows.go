@@ -4,6 +4,7 @@ package plugin_version
 
 import (
 	"fmt"
+	"strings"
 	"syscall"
 	"unicode/utf16"
 	"unsafe"
@@ -94,5 +95,6 @@ func utf16BytesToString(data []byte) string {
 	for i := range words {
 		words[i] = uint16(data[i*2]) | uint16(data[i*2+1])<<8
 	}
-	return string(utf16.Decode(words))
+	val := string(utf16.Decode(words))
+	return strings.TrimSpace(strings.TrimRight(val, "\x00"))
 }

@@ -33,7 +33,7 @@ The plugin configuration contains `ServiceId`, `UpdateUrl`, and `Logging`. The u
 
 7. Send status and log telemetry to:
 
-   `POST {UpdateUrl}/api/iiko/agent-status/{ServiceId}`
+   `POST {UpdateUrl}/api/iiko-agent/agent-status/{ServiceId}`
 
    with only `Content-Type: application/json`. No token or agent-type headers are used.
 8. Preserve the staged updater, MD5/CRC32 checks, RAR extraction, backup, rollback, and cashier-lock handling from ADR-005.

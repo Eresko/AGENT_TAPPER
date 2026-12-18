@@ -49,7 +49,7 @@ GET {UpdateUrl}/api/iiko/get-version/{ServiceId}
 Status and log telemetry:
 
 ```text
-POST {UpdateUrl}/api/iiko/agent-status/{ServiceId}
+POST {UpdateUrl}/api/iiko-agent/agent-status/{ServiceId}
 Content-Type: application/json
 ```
 
