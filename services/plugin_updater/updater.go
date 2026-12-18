@@ -62,14 +62,8 @@ func (m *Manager) CheckAndUpdate(ctx context.Context, local plugin_version.Versi
 		return result
 	}
 	defer os.Remove(archive)
-	if info.MD5 != "" && !strings.EqualFold(info.MD5, md5sum) {
-		result.Status = "failed"
-		result.Error = fmt.Sprintf("MD5 mismatch: expected %s, got %s", info.MD5, md5sum)
-		return result
-	}
-	if info.CRC != 0 && info.CRC != crc {
-		result.Status = "failed"
-		result.Error = fmt.Sprintf("CRC32 mismatch: expected %d, got %d", info.CRC, crc)
+	if err := verifyChecksum(info, md5sum, crc); err != nil {
+		result.Status, result.Error = "failed", err.Error()
 		return result
 	}
 	staging, err := os.MkdirTemp("", "tapper-update-")
@@ -117,6 +111,17 @@ func (m *Manager) CheckAndUpdate(ctx context.Context, local plugin_version.Versi
 	}
 	result.Status, result.Changed = "updated", true
 	return result
+}
+
+func verifyChecksum(info api_client.TapperUpdateInfo, md5sum string, crc uint32) error {
+	if info.MD5 != "" {
+		if !strings.EqualFold(info.MD5, md5sum) {
+			return fmt.Errorf("MD5 mismatch: expected %s, got %s", info.MD5, md5sum)
+		}
+	} else if info.CRC != 0 && info.CRC != crc {
+		return fmt.Errorf("CRC32 mismatch: expected %d, got %d", info.CRC, crc)
+	}
+	return nil
 }
 
 func firstVersion(v plugin_version.Version) string {

@@ -32,3 +32,32 @@ func TestServerDrivenUpdate(t *testing.T) {
 		})
 	}
 }
+
+func TestVerifyChecksum(t *testing.T) {
+	const sum = "900150983cd24fb0d6963f7d28e17f72"
+	const crc = 42
+	for _, tc := range []struct {
+		name, md5 string
+		crc       uint32
+		wantErr   string
+	}{
+		{"matching MD5 ignores CRC mismatch", "900150983CD24FB0D6963F7D28E17F72", 41, ""},
+		{"matching CRC cannot override MD5 mismatch", "bad", crc, "MD5 mismatch: expected bad, got " + sum},
+		{"CRC fallback matches", "", crc, ""},
+		{"CRC fallback mismatch", "", 41, "CRC32 mismatch: expected 41, got 42"},
+		{"no checksums supplied", "", 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := verifyChecksum(api_client.TapperUpdateInfo{MD5: tc.md5, CRC: tc.crc}, sum, crc)
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.wantErr {
+				t.Fatalf("got %v, want %s", err, tc.wantErr)
+			}
+		})
+	}
+}
