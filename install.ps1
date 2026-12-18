@@ -20,19 +20,31 @@ $nssmPath = Join-Path $InstallPath "nssm.exe"
 
 New-Item -ItemType Directory -Force -Path $InstallPath | Out-Null
 
+$existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+if ($existingService -and $existingService.Status -ne 'Stopped') {
+    Stop-Service -Name $serviceName -ErrorAction Stop
+    $existingService.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
+}
+
 $sourceAgent = Join-Path $scriptRoot "tapper-agent.exe"
-if (Test-Path $sourceAgent) {
+if ((Test-Path -LiteralPath $sourceAgent -PathType Leaf) -and ([IO.Path]::GetFullPath($sourceAgent) -ne [IO.Path]::GetFullPath($agentPath))) {
     Copy-Item -Force $sourceAgent $agentPath
-} elseif (-not (Test-Path $agentPath)) {
+} else {
     if ([string]::IsNullOrWhiteSpace($AgentBinaryUrl)) {
         throw "Не найден tapper-agent.exe и не задан URL GitHub Release."
     }
     Write-Output "Downloading tapper-agent.exe from $AgentBinaryUrl"
-    (New-Object System.Net.WebClient).DownloadFile($AgentBinaryUrl, $agentPath)
+    $downloadPath = Join-Path $InstallPath ([IO.Path]::GetRandomFileName())
+    try {
+        (New-Object System.Net.WebClient).DownloadFile($AgentBinaryUrl, $downloadPath)
+        Copy-Item -LiteralPath $downloadPath -Destination $agentPath -Force
+    } finally {
+        Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+    }
 }
 
 $sourceNssm = Join-Path $scriptRoot "nssm.exe"
-if (Test-Path $sourceNssm) {
+if ((Test-Path $sourceNssm) -and ([IO.Path]::GetFullPath($sourceNssm) -ne [IO.Path]::GetFullPath($nssmPath))) {
     Copy-Item -Force $sourceNssm $nssmPath
 } elseif (-not (Test-Path $nssmPath)) {
     if ([string]::IsNullOrWhiteSpace($NssmBinaryUrl)) {
@@ -42,8 +54,8 @@ if (Test-Path $sourceNssm) {
     (New-Object System.Net.WebClient).DownloadFile($NssmBinaryUrl, $nssmPath)
 }
 
-if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
-    & $nssmPath stop $serviceName | Out-Null
+if ($existingService) {
+    $existingService.Dispose()
     & $nssmPath remove $serviceName confirm | Out-Null
     Start-Sleep -Seconds 2
 }

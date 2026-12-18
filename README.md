@@ -118,6 +118,8 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 .\install.ps1
 ```
 
+Run `install.ps1` again to update the agent; there is no need to delete the installed EXE. The installer stops `TapperAgent` before replacing the binary. It prefers a separate `tapper-agent.exe` beside the script; otherwise it downloads the latest GitHub release (or `-AgentBinaryUrl`).
+
 The installer uses TLS 1.2, installs to:
 
 ```text
