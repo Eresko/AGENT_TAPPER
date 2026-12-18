@@ -1,10 +1,11 @@
 param(
     [string]$InstallPath = "C:\Program Files\TapperAgent",
     [string]$AgentBinaryUrl = "https://github.com/Eresko/AGENT_TAPPER/releases/latest/download/tapper-agent.exe",
+    [string]$NssmBinaryUrl = "https://raw.githubusercontent.com/Eresko/AGENT_TAPPER/main/nssm.exe",
     [switch]$SkipStart
 )
 
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 $ErrorActionPreference = "Stop"
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -34,7 +35,11 @@ $sourceNssm = Join-Path $scriptRoot "nssm.exe"
 if (Test-Path $sourceNssm) {
     Copy-Item -Force $sourceNssm $nssmPath
 } elseif (-not (Test-Path $nssmPath)) {
-    throw "Не найден nssm.exe. Положите его рядом с install.ps1."
+    if ([string]::IsNullOrWhiteSpace($NssmBinaryUrl)) {
+        throw "Не найден nssm.exe и не задан URL для скачивания."
+    }
+    Write-Output "Downloading nssm.exe from $NssmBinaryUrl"
+    (New-Object System.Net.WebClient).DownloadFile($NssmBinaryUrl, $nssmPath)
 }
 
 if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
