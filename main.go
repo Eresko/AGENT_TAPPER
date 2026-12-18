@@ -92,7 +92,7 @@ func inspectAndSend(cfg *config.Config, client *api_client.Client, updaterConfig
 		}
 	}
 
-	if !updaterConfig.Enabled || time.Now().Before(*nextUpdateCheck) {
+	if err != nil || !updaterConfig.Enabled || time.Now().Before(*nextUpdateCheck) {
 		return
 	}
 	*nextUpdateCheck = time.Now().Add(time.Duration(updaterConfig.CheckIntervalSeconds) * time.Second)
@@ -102,9 +102,18 @@ func inspectAndSend(cfg *config.Config, client *api_client.Client, updaterConfig
 		log.Printf("[WARN] update metadata request failed: %v", err)
 		return
 	}
+	// Never apply an archive for a different version than the status command.
+	target := response.RecommendedVersion
+	if target == "" {
+		target = response.TargetVersion
+	}
+	if target != "" && target != info.Version() {
+		sendUpdateTelemetry(client, cfg, payload, api_client.UpdateTelemetry{AvailableVersion: target, Status: "failed", Error: "status target and archive metadata disagree"})
+		return
+	}
 	managerDir, err := config.ExecutableDirectory()
 	if err != nil {
-		sendUpdateTelemetry(client, cfg, payload, api_client.UpdateTelemetry{AvailableVersion: info.CurrentVersion, Status: "failed", Error: err.Error()})
+		sendUpdateTelemetry(client, cfg, payload, api_client.UpdateTelemetry{AvailableVersion: info.Version(), Status: "failed", Error: err.Error()})
 		return
 	}
 	result := plugin_updater.New(updaterConfig, cfg.Plugin, managerDir).CheckAndUpdate(context.Background(), localVersion, info, response.ForceUpdate)

@@ -70,9 +70,9 @@ Status payload contains the DLL version, masked `Tapper.json`, `ServiceId`, `Upd
 
 ## Update mechanism
 
-Updater processing is disabled by default for safety. Enable it without an agent config file by setting the machine/service environment variable `TAPPER_UPDATER_ENABLED=true`. The optional `TAPPER_UPDATE_INTERVAL_SECONDS` overrides the 3600-second default. When enabled, it:
+Plugin updates are enabled by default. Set `TAPPER_UPDATER_ENABLED=false` or `0` in the service environment to disable them. The optional `TAPPER_UPDATE_INTERVAL_SECONDS` overrides the 3600-second default. When enabled, it:
 
-1. compares dotted versions numerically;
+1. installs the service-specific `recommended_version` (legacy metadata: `current_version`) whenever it differs from the installed version, including downgrades; `force_update` requests reinstallation even without a version change;
 2. downloads the `.rar` to a temporary file;
 3. calculates and validates MD5 and optional IEEE CRC32;
 4. extracts with `github.com/nwaples/rardecode` v1.1.3 (RAR4/RAR5 support);
@@ -103,10 +103,9 @@ The Windows build uses Go 1.20, `GOOS=windows`, `GOARCH=amd64`, and the console 
 
 ## Installation
 
-Place these files together:
+Run the installer with network access. You may place `nssm.exe` alongside it:
 
 ```text
-tapper-agent.exe
 nssm.exe
 install.ps1
 ```
@@ -118,7 +117,7 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 .\install.ps1
 ```
 
-Run `install.ps1` again to update the agent; there is no need to delete the installed EXE. The installer stops `TapperAgent` before replacing the binary. It prefers a separate `tapper-agent.exe` beside the script; otherwise it downloads the latest GitHub release (or `-AgentBinaryUrl`).
+Run `install.ps1` again to update the agent; there is no need to delete the installed EXE. The installer stops `TapperAgent` before replacing the binary. It always downloads the agent from the latest GitHub release (or `-AgentBinaryUrl`), even if an EXE is present beside the script.
 
 The installer uses TLS 1.2, installs to:
 
@@ -132,11 +131,11 @@ and registers the auto-start service:
 TapperAgent
 ```
 
-There is no `config.json` to create or preserve. To use a non-standard plugin location, set the service environment variable before starting it. The same mechanism can enable updates explicitly:
+There is no `config.json` to create or preserve. To use a non-standard plugin location, set the service environment variable before starting it. The same mechanism can disable updates:
 
 ```powershell
 [Environment]::SetEnvironmentVariable("TAPPER_PLUGIN_DIR", "D:\\iiko\\Tapper", "Machine")
-[Environment]::SetEnvironmentVariable("TAPPER_UPDATER_ENABLED", "true", "Machine")
+[Environment]::SetEnvironmentVariable("TAPPER_UPDATER_ENABLED", "false", "Machine")
 Restart-Service TapperAgent
 ```
 
@@ -146,7 +145,7 @@ To register without starting:
 .\install.ps1 -SkipStart
 ```
 
-Optional binary download:
+Override the agent download URL:
 
 ```powershell
 .\install.ps1 -AgentBinaryUrl "https://example.invalid/tapper-agent.exe"
@@ -173,3 +172,4 @@ docs/adr/                 architecture decisions
 - `004-tapper-config-schema-and-telemetry-api.md`
 - `005-plugin-updater-rar-extraction-and-deployment.md`
 - `006-zero-config-from-plugin-and-service-id-auth.md`
+- `007-server-driven-version-and-downgrade-support.md`

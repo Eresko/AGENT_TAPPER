@@ -57,7 +57,7 @@ type UpdaterConfig struct {
 }
 
 func DefaultUpdaterConfig() UpdaterConfig {
-	return UpdaterConfig{Enabled: false, CheckIntervalSeconds: 3600, BackupDirectory: "backups", PreservePluginConfig: true}
+	return UpdaterConfig{Enabled: true, CheckIntervalSeconds: 3600, BackupDirectory: "backups", PreservePluginConfig: true}
 }
 
 func ExecutableDirectory() (string, error) {

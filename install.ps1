@@ -22,25 +22,20 @@ New-Item -ItemType Directory -Force -Path $InstallPath | Out-Null
 
 $existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 if ($existingService -and $existingService.Status -ne 'Stopped') {
-    Stop-Service -Name $serviceName -ErrorAction Stop
+    Stop-Service -Name $serviceName -ErrorAction SilentlyContinue
     $existingService.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
 }
 
-$sourceAgent = Join-Path $scriptRoot "tapper-agent.exe"
-if ((Test-Path -LiteralPath $sourceAgent -PathType Leaf) -and ([IO.Path]::GetFullPath($sourceAgent) -ne [IO.Path]::GetFullPath($agentPath))) {
-    Copy-Item -Force $sourceAgent $agentPath
-} else {
-    if ([string]::IsNullOrWhiteSpace($AgentBinaryUrl)) {
-        throw "Не найден tapper-agent.exe и не задан URL GitHub Release."
-    }
-    Write-Output "Downloading tapper-agent.exe from $AgentBinaryUrl"
-    $downloadPath = Join-Path $InstallPath ([IO.Path]::GetRandomFileName())
-    try {
-        (New-Object System.Net.WebClient).DownloadFile($AgentBinaryUrl, $downloadPath)
-        Copy-Item -LiteralPath $downloadPath -Destination $agentPath -Force
-    } finally {
-        Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-    }
+if ([string]::IsNullOrWhiteSpace($AgentBinaryUrl)) {
+    throw "Не найден tapper-agent.exe и не задан URL GitHub Release."
+}
+Write-Output "Downloading tapper-agent.exe from $AgentBinaryUrl"
+$downloadPath = Join-Path $InstallPath ([IO.Path]::GetRandomFileName())
+try {
+    (New-Object System.Net.WebClient).DownloadFile($AgentBinaryUrl, $downloadPath)
+    Copy-Item -LiteralPath $downloadPath -Destination $agentPath -Force
+} finally {
+    Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
 }
 
 $sourceNssm = Join-Path $scriptRoot "nssm.exe"

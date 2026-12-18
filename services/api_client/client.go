@@ -50,18 +50,28 @@ type CashierTelemetry struct {
 }
 
 type Commands struct {
-	SendLogsNow    bool   `json:"send_logs_now"`
-	UpdateRequired bool   `json:"update_required"`
-	ForceUpdate    bool   `json:"force_update"`
-	TargetVersion  string `json:"target_version"`
-	DownloadURL    string `json:"download_url"`
+	RecommendedVersion string `json:"recommended_version"`
+	SendLogsNow        bool   `json:"send_logs_now"`
+	UpdateRequired     bool   `json:"update_required"`
+	ForceUpdate        bool   `json:"force_update"`
+	TargetVersion      string `json:"target_version"`
+	DownloadURL        string `json:"download_url"`
 }
 
 type TapperUpdateInfo struct {
-	CurrentVersion string `json:"current_version"`
-	URL            string `json:"url"`
-	CRC            uint32 `json:"crc"`
-	MD5            string `json:"md5"`
+	RecommendedVersion string `json:"recommended_version"`
+	CurrentVersion     string `json:"current_version"`
+	URL                string `json:"url"`
+	CRC                uint32 `json:"crc"`
+	MD5                string `json:"md5"`
+}
+
+// Version returns the version identified by this service-specific archive.
+func (i TapperUpdateInfo) Version() string {
+	if v := strings.TrimSpace(i.RecommendedVersion); v != "" {
+		return v
+	}
+	return strings.TrimSpace(i.CurrentVersion)
 }
 
 type Response struct {
@@ -164,9 +174,6 @@ func (c *Client) GetTapperUpdateInfo(ctx context.Context, baseURL, serviceID str
 	var info TapperUpdateInfo
 	if err := json.Unmarshal(body, &info); err != nil {
 		return TapperUpdateInfo{}, fmt.Errorf("parse update info: %w", err)
-	}
-	if info.CurrentVersion == "" || info.URL == "" {
-		return TapperUpdateInfo{}, fmt.Errorf("update info is missing current_version or url")
 	}
 	return info, nil
 }

@@ -47,12 +47,13 @@ func (m *Manager) CheckAndUpdate(ctx context.Context, local plugin_version.Versi
 	if !m.Config.Enabled {
 		return Result{Status: "disabled"}
 	}
-	if info.CurrentVersion == "" || info.URL == "" {
-		return Result{Status: "failed", Error: "update API returned incomplete metadata"}
-	}
-	result := Result{Status: "up_to_date", AvailableVersion: info.CurrentVersion}
-	if !force && compareVersions(info.CurrentVersion, firstVersion(local)) <= 0 {
+	target := info.Version()
+	result := Result{Status: "up_to_date", AvailableVersion: target}
+	if !force && (target == "" || target == firstVersion(local)) {
 		return result
+	}
+	if info.URL == "" {
+		return Result{Status: "failed", AvailableVersion: target, Error: "missing plugin archive URL"}
 	}
 	result.Status = "update_available"
 	archive, md5sum, crc, err := m.download(ctx, info.URL)
@@ -104,13 +105,13 @@ func (m *Manager) CheckAndUpdate(ctx context.Context, local plugin_version.Versi
 		return result
 	}
 	installed, err := plugin_version.Read(filepath.Join(m.Plugin.Directory, m.Plugin.DLLName))
-	if err != nil || compareVersions(firstVersion(installed), info.CurrentVersion) != 0 {
+	if err != nil || (target != "" && firstVersion(installed) != target) {
 		_ = restoreDirectory(backup, m.Plugin.Directory)
 		result.Status = "failed"
 		if err != nil {
 			result.Error = fmt.Sprintf("verify installed DLL: %v", err)
 		} else {
-			result.Error = fmt.Sprintf("installed version %s does not match %s", firstVersion(installed), info.CurrentVersion)
+			result.Error = fmt.Sprintf("installed version %s does not match %s", firstVersion(installed), target)
 		}
 		return result
 	}
@@ -123,36 +124,6 @@ func firstVersion(v plugin_version.Version) string {
 		return v.ProductVersion
 	}
 	return v.FileVersion
-}
-
-func compareVersions(a, b string) int {
-	pa, pb := splitVersion(a), splitVersion(b)
-	for len(pa) < len(pb) {
-		pa = append(pa, 0)
-	}
-	for len(pb) < len(pa) {
-		pb = append(pb, 0)
-	}
-	for i := range pa {
-		if pa[i] > pb[i] {
-			return 1
-		}
-		if pa[i] < pb[i] {
-			return -1
-		}
-	}
-	return 0
-}
-
-func splitVersion(s string) []int {
-	parts := strings.Split(strings.TrimSpace(s), ".")
-	result := make([]int, len(parts))
-	for i, part := range parts {
-		var n int
-		_, _ = fmt.Sscanf(part, "%d", &n)
-		result[i] = n
-	}
-	return result
 }
 
 func (m *Manager) download(ctx context.Context, url string) (string, string, uint32, error) {
