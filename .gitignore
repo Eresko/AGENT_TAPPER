@@ -1,0 +1,25 @@
+# Build artifacts and Windows binaries
+*.exe
+!nssm.exe
+*.dll
+*.rar
+*.zip
+
+# Runtime logs
+*.log
+
+# Runtime/update directories
+backups/
+staging/
+tmp/
+
+# Go build/test artifacts
+*.test
+*.out
+coverage.out
+
+# Local/editor/system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
