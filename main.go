@@ -12,13 +12,10 @@ import (
 
 	"tapper-agent/services/api_client"
 	"tapper-agent/services/config"
-	"tapper-agent/services/notifier"
 	"tapper-agent/services/plugin_logs"
 	"tapper-agent/services/plugin_updater"
 	"tapper-agent/services/plugin_version"
 )
-
-const notificationCooldown = 15 * time.Minute
 
 func main() {
 	cfg, err := config.Load()
@@ -64,21 +61,15 @@ func initLogger(cfg *config.Config) (func(), error) {
 func inspectAndSend(cfg *config.Config, client *api_client.Client, updaterConfig config.UpdaterConfig, nextUpdateCheck *time.Time) {
 	if err := cfg.ReloadPluginConfig(); err != nil {
 		log.Printf("[ERROR] reload Tapper.json: %v", err)
-		notifyIfEnabled(cfg, "Tapper agent: не удалось прочитать Tapper.json")
 		return
 	}
 	payload, logStatus, localVersion, err := inspect(cfg)
 	if err != nil {
 		log.Printf("[ERROR] inspection failed: %v", err)
-		notifyIfEnabled(cfg, "Tapper agent: ошибка проверки плагина")
 		return
 	}
 	if cfg.PluginData.LoggingDisabled() {
 		log.Printf("[WARN] plugin logging is disabled in Tapper.json")
-		notifyIfEnabled(cfg, "Tapper: логирование плагина отключено в Tapper.json")
-	}
-	if logStatus.HasCriticalErrors {
-		notifyIfEnabled(cfg, "Tapper: в последних строках лога обнаружены критические ошибки")
 	}
 
 	response, err := client.SendStatus(context.Background(), cfg.PluginData.UpdateURL, cfg.PluginData.ServiceID, payload)
@@ -119,9 +110,6 @@ func inspectAndSend(cfg *config.Config, client *api_client.Client, updaterConfig
 	result := plugin_updater.New(updaterConfig, cfg.Plugin, managerDir).CheckAndUpdate(context.Background(), localVersion, info, response.ForceUpdate)
 	update := api_client.UpdateTelemetry{AvailableVersion: result.AvailableVersion, Status: result.Status, Error: result.Error}
 	log.Printf("[INFO] updater status=%s available_version=%q changed=%t error=%q", result.Status, result.AvailableVersion, result.Changed, result.Error)
-	if result.Status == "blocked_by_cashier" {
-		notifyIfEnabled(cfg, "Доступно обновление плагина Tapper. Перезапустите iikoFront для применения.")
-	}
 	sendUpdateTelemetry(client, cfg, payload, update)
 }
 
@@ -173,12 +161,4 @@ func inspect(cfg *config.Config) (api_client.StatusPayload, plugin_logs.Status, 
 		Plugin:  api_client.PluginTelemetry{Version: version, ServiceID: cfg.PluginData.ServiceID, UpdateURL: cfg.PluginData.UpdateURL, Config: masked, LoggingEnabled: cfg.PluginData.Logging, ErrorCode: cfg.PluginData.ErrorCode, ErrorMessage: cfg.PluginData.ErrorMessage},
 		Cashier: api_client.CashierTelemetry{ProcessName: logStatus.ProcessName, ProcessRunning: logStatus.ProcessRunning, User: logStatus.User, LogPath: logStatus.LogPath, LogModifiedAt: logStatus.LogModTime, FoundLogToday: logStatus.FoundLogToday, HasCriticalErrors: logStatus.HasCriticalErrors, LogError: logStatus.Error, TailLines: tail},
 	}, logStatus, version, nil
-}
-
-func notifyIfEnabled(cfg *config.Config, message string) {
-	if cfg.Notifier.Enabled {
-		if err := notifier.Notify(message, notificationCooldown); err != nil {
-			log.Printf("[WARN] notifier: %v", err)
-		}
-	}
 }

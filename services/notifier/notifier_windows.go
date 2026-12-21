@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	notificationCooldown = 30 * time.Minute
 	wtsActive = 0
 	mbOK      = 0x00000000
 )
@@ -33,6 +34,9 @@ var (
 func Notify(message string, cooldown time.Duration) error {
 	if message == "" {
 		return nil
+	}
+	if cooldown < notificationCooldown {
+		cooldown = notificationCooldown
 	}
 	mu.Lock()
 	if last, ok := lastSent[message]; ok && time.Since(last) < cooldown {

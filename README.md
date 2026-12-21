@@ -173,3 +173,4 @@ docs/adr/                 architecture decisions
 - `005-plugin-updater-rar-extraction-and-deployment.md`
 - `006-zero-config-from-plugin-and-service-id-auth.md`
 - `007-server-driven-version-and-downgrade-support.md`
+- `008-notifier-only-for-blocked-updates.md`

@@ -91,7 +91,7 @@ func (m *Manager) CheckAndUpdate(ctx context.Context, local plugin_version.Versi
 		if isBlockedError(err) {
 			result.Status, result.Error = "blocked_by_cashier", err.Error()
 			if m.Notify != nil {
-				_ = m.Notify(blockedMessage, 15*time.Minute)
+				_ = m.Notify(blockedMessage, 30*time.Minute)
 			}
 		} else {
 			result.Status, result.Error = "failed", err.Error()
