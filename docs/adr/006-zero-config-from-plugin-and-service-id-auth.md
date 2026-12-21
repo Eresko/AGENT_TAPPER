@@ -5,9 +5,9 @@
 
 ## Context
 
-The agent does not need an independent configuration file or HostPulse token. The plugin already contains the terminal-specific settings required by the agent. Maintaining a second `config.json` creates duplication, risks stale values, and complicates deployment.
+The agent does not need an independent configuration file or backend token. The plugin already contains the terminal-specific settings required by the agent. Maintaining a second `config.json` creates duplication, risks stale values, and complicates deployment.
 
-The plugin configuration contains `ServiceId`, `UpdateUrl`, and `Logging`. The update backend identifies the terminal by `ServiceId` in the URL path. The agent must not send `X-Agent-Token`, `X-Agent-Type`, or requests to `hostpulse.link`.
+The plugin configuration contains `ServiceId`, `UpdateUrl`, and `Logging`. The update backend identifies the terminal by `ServiceId` in the URL path. The agent must not send `X-Agent-Token`, `X-Agent-Type`, or requests to `backend endpoint`.
 
 ## Decision
 
@@ -52,4 +52,4 @@ The plugin configuration contains `ServiceId`, `UpdateUrl`, and `Logging`. The u
 - The agent cannot start until the plugin directory and valid `Tapper.json` are available.
 - A malformed or missing `Tapper.json` prevents normal inspection until corrected.
 - Changing `UpdateUrl` in the plugin changes both update and telemetry destinations.
-- Historical ADRs describe earlier design stages; this ADR supersedes their agent-config and HostPulse-token assumptions.
+- Historical ADRs describe earlier design stages; this ADR supersedes their agent-config and Tapper backend-token assumptions.

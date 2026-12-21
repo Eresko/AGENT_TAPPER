@@ -2,7 +2,7 @@
 
 Zero-config Windows service for the iiko `Resto.Front.Api.Tapper` plugin.
 
-The agent does **not** use an agent-owned `config.json`, HostPulse token, `X-Agent-Token`, `X-Agent-Type`, or `hostpulse.link`. The installed plugin's `Tapper.json` is the single source of terminal settings.
+The agent does **not** use an agent-owned `config.json`, backend token, `X-Agent-Token`, `X-Agent-Type`, or `backend endpoint`. The installed plugin's `Tapper.json` is the single source of terminal settings.
 
 ## Runtime behavior
 

@@ -5,7 +5,7 @@
 
 ## Context
 
-`Tapper.json` contains both operational settings and sensitive credentials used by the iiko plugin. The agent must report plugin state to HostPulse, but it must never expose the iiko API password or cashier PIN in logs or telemetry. The service also runs in Session 0, while the cashier uses an interactive Windows session.
+`Tapper.json` contains both operational settings and sensitive credentials used by the iiko plugin. The agent must report plugin state to Tapper backend, but it must never expose the iiko API password or cashier PIN in logs or telemetry. The service also runs in Session 0, while the cashier uses an interactive Windows session.
 
 The known plugin fields are:
 
@@ -30,7 +30,7 @@ The plugin may add fields in future releases, so unknown properties must survive
 1. Parse the known `Tapper.json` fields into `TapperPluginConfig` and retain the complete decoded object in `Raw`.
 2. Before logging or sending telemetry, use `Masked()` and replace both `IIKOServerAPIPass` and `CashierPin` with `***`. The masking applies to typed fields and the corresponding entries in `Raw`.
 3. Send a JSON POST to `/api/v1/tapper/status/` by default. The path is configurable through `api.status_path`.
-4. Use the existing HostPulse request convention:
+4. Use the existing backend request convention:
    - `Content-Type: application/json`;
    - `X-Agent-Type: agent_tapper`;
    - `X-Agent-Token: <token>`;
@@ -43,7 +43,7 @@ The plugin may add fields in future releases, so unknown properties must survive
 
 ### Positive
 
-- Credentials and PINs are not exposed through agent logs or HostPulse telemetry.
+- Credentials and PINs are not exposed through agent logs or backend telemetry.
 - Unknown plugin fields remain available for diagnostics and future behavior.
 - The backend can request a log tail without making every normal status payload large.
 - Session 0 services can display a non-blocking message in an active cashier session.

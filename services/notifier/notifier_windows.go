@@ -69,14 +69,14 @@ func sendToActiveSession(message string) error {
 		if current.State != wtsActive {
 			continue
 		}
-		title, _ := syscall.UTF16PtrFromString("HostPulse Tapper")
+		title, _ := syscall.UTF16PtrFromString("Tapper Agent")
 		body, _ := syscall.UTF16PtrFromString(message)
 		var response uint32
 		ret, _, err = wtsSendMessage.Call(
 			0,
 			uintptr(current.SessionID),
 			uintptr(unsafe.Pointer(title)),
-			uintptr((len("HostPulse Tapper")+1)*2),
+			uintptr((len("Tapper Agent")+1)*2),
 			uintptr(unsafe.Pointer(body)),
 			uintptr((len(message)+1)*2),
 			mbOK,
